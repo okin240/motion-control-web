@@ -1038,7 +1038,7 @@
       <div class="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h2 class="text-lg font-extrabold text-[#0f294a]">API Gateway</h2>
-          <p class="mt-1 text-xs sm:text-sm text-[#4b6584] font-medium">Buat bot / developer lain: panggil web ini sebagai penyambung, seperti SML &amp; MetMotion &mdash; server kami yang meneruskan ke Emix / Kie langsung (N Direct, key dirotasi sendiri). Pakai API key gateway (<code class="bg-sky-50 px-1.5 py-0.5 rounded">acs_...</code>) yang diterbitkan admin, bukan key Emix / Kie.</p>
+          <p class="mt-1 text-xs sm:text-sm text-[#4b6584] font-medium">Buat bot / developer lain: panggil web ini sebagai penyambung, seperti SML &amp; MetMotion &mdash; server kami yang meneruskan ke Emix / Kie langsung (N Direct, key dirotasi sendiri). Pakai API key gateway (<code class="bg-sky-50 px-1.5 py-0.5 rounded">acs_...</code>) yang diterbitkan admin. Dua mode: <strong>pool</strong> — pakai key Emix/Kie milik admin (credit dipotong 4/5) — atau <strong>BYOK</strong> — bot memakai key Emix/Kie miliknya sendiri (tanpa potongan credit gateway).</p>
         </div>
         <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider bg-violet-100 text-violet-700 border border-violet-200">UNTUK DEVELOPER</span>
       </div>
@@ -1054,7 +1054,8 @@
             <li><strong class="text-[#0f294a]">Header:</strong> <code class="bg-sky-50 px-1.5 py-0.5 rounded">Authorization: Bearer &lt;API_KEY_DEV&gt;</code></li>
             <li><strong class="text-[#0f294a]">Model:</strong> <code class="bg-sky-50 px-1.5 py-0.5 rounded">kling26npro</code> (4 credit) atau <code class="bg-sky-50 px-1.5 py-0.5 rounded">kling30npro</code> (5 credit)</li>
             <li><strong class="text-[#0f294a]">Body:</strong> <code class="bg-sky-50 px-1.5 py-0.5 rounded">model, imageUrl, videoUrl, prompt</code> &mdash; URL gambar &amp; video wajib https publik</li>
-            <li><strong class="text-[#0f294a]">Balasan:</strong> <code class="bg-sky-50 px-1.5 py-0.5 rounded">202 { taskId, status: &quot;processing&quot; }</code> &mdash; credit langsung dipotong, di-refund kalau generate gagal</li>
+            <li><strong class="text-[#0f294a]">BYOK (opsional):</strong> tambah <code class="bg-sky-50 px-1.5 py-0.5 rounded">provider: 'emix' / 'kie'</code> + <code class="bg-sky-50 px-1.5 py-0.5 rounded">providerKey</code> (key Emix/Kie milikmu sendiri) &mdash; tanpa potongan credit gateway, biaya provider ditanggung key-mu</li>
+            <li><strong class="text-[#0f294a]">Balasan:</strong> <code class="bg-sky-50 px-1.5 py-0.5 rounded">202 { taskId, status: &quot;processing&quot; }</code> &mdash; mode pool: credit langsung dipotong, di-refund kalau generate gagal; mode BYOK: tanpa potongan credit</li>
           </ul>
           <pre id="apiCodeGateway" class="mt-3 max-h-72 overflow-auto rounded-xl bg-slate-900 text-slate-100 text-[11px] leading-relaxed p-3.5 whitespace-pre-wrap">const API_KEY_DEV = '&lt;API_KEY_DEV&gt;'; // acs_... dari admin web ini
 const BASE = 'https://project-0uknz.vercel.app/api/dev/v1';
@@ -1070,6 +1071,9 @@ const res = await fetch(BASE + '/motion-control', {
     imageUrl: 'https://contoh.com/karakter.jpg',
     videoUrl: 'https://contoh.com/gerakan.mp4',
     prompt: 'The character performs the movement smoothly, natural motion, high quality'
+    // BYOK (opsional, pakai key sendiri — tanpa potongan credit gateway):
+    // provider: 'emix', // atau 'kie'
+    // providerKey: '&lt;KEY_EMIX_ATAU_KIE_MILIKMU&gt;'
   })
 });
 const job = await res.json();
@@ -1109,7 +1113,7 @@ while (true) {
         </div>
       </div>
 
-      <p class="mt-4 text-[11px] text-slate-500 leading-relaxed">Catatan: API key gateway (<code class="bg-sky-50 px-1 py-0.5 rounded">acs_...</code>) diterbitkan admin web ini &mdash; minta key-nya dulu sebelum memakai endpoint di atas. Key Emix / Kie milik server tidak pernah dibagikan, dan generate lewat gateway ini tidak memakai SML atau MetMotion. Pengaturan yang dipakai di halaman ini sudah dipatenkan: orientasi karakter <strong>Ikuti video</strong> dan background <strong>Dari video referensi</strong>.</p>
+      <p class="mt-4 text-[11px] text-slate-500 leading-relaxed">Catatan: API key gateway (<code class="bg-sky-50 px-1 py-0.5 rounded">acs_...</code>) diterbitkan admin web ini &mdash; minta key-nya dulu sebelum memakai endpoint di atas. Dalam mode BYOK, key Emix / Kie yang dikirim developer hanya dipakai untuk generate itu (disimpan terenkripsi untuk polling status) dan tidak pernah dibagikan; key pool milik server juga tidak pernah dibagikan. Generate lewat gateway ini tidak memakai SML atau MetMotion. Pengaturan yang dipakai di halaman ini sudah dipatenkan: orientasi karakter <strong>Ikuti video</strong> dan background <strong>Dari video referensi</strong>.</p>
     </section>
   </main>
 

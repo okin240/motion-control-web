@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Gateway — project-0uknz</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px 14px 60px; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  .sub { color: #94a3b8; font-size: 14px; margin: 0 0 20px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .card p { font-size: 13px; color: #94a3b8; margin: 0 0 12px; line-height: 1.5; }
+  label { display: block; font-size: 13px; color: #cbd5e1; margin: 10px 0 4px; }
+  input, select { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 15px; }
+  input:focus, select:focus { outline: 2px solid #38bdf8; border-color: #38bdf8; }
+  button { margin-top: 14px; width: 100%; padding: 12px; border: none; border-radius: 9px; background: #0284c7; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+  button:hover { background: #0369a1; }
+  button.ghost { background: #334155; }
+  button.ghost:hover { background: #475569; }
+  button.small { width: auto; margin: 6px 6px 0 0; padding: 8px 14px; font-size: 13px; }
+  button.danger { background: #b91c1c; }
+  button.danger:hover { background: #991b1b; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 13px; line-height: 1.5; display: none; white-space: pre-wrap; word-break: break-word; }
+  .msg.ok { display: block; background: #14532d; color: #bbf7d0; }
+  .msg.err { display: block; background: #7f1d1d; color: #fecaca; }
+  .keybox { margin-top: 12px; padding: 12px; border-radius: 9px; background: #0f172a; border: 1px dashed #38bdf8; display: none; }
+  .keybox.show { display: block; }
+  .keybox .key { font-family: monospace; font-size: 14px; word-break: break-all; color: #7dd3fc; }
+  .warn { color: #fbbf24; font-size: 13px; margin-top: 8px; }
+  .row { border-top: 1px solid #334155; padding: 10px 0; font-size: 14px; }
+  .row:first-child { border-top: none; }
+  .row .meta { color: #94a3b8; font-size: 12px; }
+  .row input { width: 90px; display: inline-block; padding: 6px 8px; font-size: 13px; margin-right: 6px; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: #cbd5e1; }
+  .check input { width: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Admin Gateway</h1>
+  <p class="sub">Kelola API key developer &amp; key provider (Emix / Kie) untuk web ini. Halaman ini hanya memanggil server web ini sendiri — kata sandi admin tidak pernah dikirim ke tempat lain.</p>
+
+  <div class="card">
+    <h2>1 · Kata sandi admin</h2>
+    <p>Ini <b>ADMIN_KEY</b> yang kamu pasang di Vercel (Settings → Environment Variables). Wajib diisi sebelum tombol lain bisa dipakai.</p>
+    <label for="adminKey">ADMIN_KEY</label>
+    <input type="password" id="adminKey" placeholder="Kata sandi admin yang kamu buat" autocomplete="off">
+    <label class="check"><input type="checkbox" id="ingatAdmin"> Ingat di browser ini (jangan dicentang di komputer orang lain)</label>
+  </div>
+
+  <div class="card">
+    <h2>2 · Buat API Key Dev</h2>
+    <p>Key ini (<code>acs_...</code>) yang kamu bagikan ke pemilik bot lain. Mereka memakainya sebagai <code>Authorization: Bearer acs_...</code>. Biaya generate: Kling 2.6 Pro = 4 credit, Kling 3.0 Pro = 5 credit.</p>
+    <label for="namaDev">Nama pemilik / bot</label>
+    <input type="text" id="namaDev" placeholder="Contoh: Bot Budi">
+    <label for="creditDev">Credit awal</label>
+    <input type="number" id="creditDev" value="100" min="0">
+    <button id="btnBuatKey">Buat API Key Dev</button>
+    <div class="msg" id="msgBuat"></div>
+    <div class="keybox" id="keyBox">
+      <div>API Key Dev (baru):</div>
+      <div class="key" id="keyBaru"></div>
+      <button class="small" id="btnSalinKey">Salin Key</button>
+      <div class="warn">Key ini hanya tampil SEKALI di sini. Salin dan simpan baik-baik — kalau hilang, harus buat key baru.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Tambah Key Provider (Emix / Kie)</h2>
+    <p>Supaya bot orang lain benar-benar bisa generate, daftarkan dulu key Emix / Kie kamu di sini. Key disimpan terenkripsi dan tidak pernah ditampilkan lagi. Emix sekali pakai per video, Kie bisa dipakai berulang (saldo). <b>Opsional:</b> kalau developer memakai key mereka sendiri (mode BYOK — mereka kirim <code>provider</code> + <code>providerKey</code> sendiri di tiap request), pool ini boleh kosong.</p>
+    <label for="provider">Provider</label>
+    <select id="provider">
+      <option value="emix">Emix AI</option>
+      <option value="kie">Kie AI</option>
+    </select>
+    <label for="providerKey">API key provider</label>
+    <input type="password" id="providerKey" placeholder="Tempel key Emix / Kie di sini" autocomplete="off">
+    <button id="btnTambahProvider">Tambah Key Provider</button>
+    <div class="msg" id="msgProvider"></div>
+  </div>
+
+  <div class="card">
+    <h2>4 · Daftar Key</h2>
+    <p>Lihat key dev yang sudah dibuat (tanpa menampilkan key-nya lagi) dan jumlah key provider yang tersedia.</p>
+    <button class="ghost" id="btnLihatDev">Lihat Key Dev</button>
+    <button class="ghost" id="btnLihatProvider">Lihat Key Provider</button>
+    <div class="msg" id="msgDaftar"></div>
+    <div id="daftar"></div>
+  </div>
+</div>
+
+<script>
+const API = '/api/dev/v1/admin/keys';
+const $ = (id) => document.getElementById(id);
+
+function tampilMsg(id, teks, ok) {
+  const el = $(id);
+  el.textContent = teks;
+  el.className = 'msg ' + (ok ? 'ok' : 'err');
+}
+function adminKey() {
+  const k = $('adminKey').value.trim();
+  if (!k) { alert('Isi dulu ADMIN_KEY di bagian 1.'); return null; }
+  return k;
+}
+async function panggil(body) {
+  const k = adminKey();
+  if (!k) return null;
+  try {
+    const r = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': k },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.pesan || j.alasan || ('HTTP ' + r.status));
+    return j;
+  } catch (e) {
+    throw new Error(e.message || 'Gagal menghubungi server.');
+  }
+}
+
+// Ingat ADMIN_KEY di browser ini (opsional)
+try {
+  if (localStorage.getItem('gw_admin_inget') === '1') {
+    $('adminKey').value = localStorage.getItem('gw_admin') || '';
+    $('ingatAdmin').checked = true;
+  }
+} catch (e) {}
+$('ingatAdmin').addEventListener('change', () => {
+  try {
+    if ($('ingatAdmin').checked) {
+      localStorage.setItem('gw_admin', $('adminKey').value.trim());
+      localStorage.setItem('gw_admin_inget', '1');
+    } else {
+      localStorage.removeItem('gw_admin');
+      localStorage.removeItem('gw_admin_inget');
+    }
+  } catch (e) {}
+});
+$('adminKey').addEventListener('input', () => {
+  try { if ($('ingatAdmin').checked) localStorage.setItem('gw_admin', $('adminKey').value.trim()); } catch (e) {}
+});
+
+$('btnBuatKey').addEventListener('click', async () => {
+  const nama = $('namaDev').value.trim() || 'Developer';
+  const credit = Number($('creditDev').value) || 0;
+  $('keyBox').classList.remove('show');
+  try {
+    const j = await panggil({ action: 'create_dev_key', nama, credit });
+    if (!j) return;
+    $('keyBaru').textContent = j.key.apiKey;
+    $('keyBox').classList.add('show');
+    tampilMsg('msgBuat', 'Key dev untuk "' + j.key.nama + '" berhasil dibuat. Credit awal: ' + j.key.credit + '. Salin key di bawah sebelum menutup halaman ini.', true);
+  } catch (e) {
+    tampilMsg('msgBuat', 'Gagal: ' + e.message, false);
+  }
+});
+
+$('btnSalinKey').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('keyBaru').textContent);
+    $('btnSalinKey').textContent = 'Tersalin!';
+    setTimeout(() => { $('btnSalinKey').textContent = 'Salin Key'; }, 2000);
+  } catch (e) {
+    alert('Gagal menyalin otomatis — salin manual dari kotak di atas.');
+  }
+});
+
+$('btnTambahProvider').addEventListener('click', async () => {
+  const provider = $('provider').value;
+  const key = $('providerKey').value.trim();
+  if (!key) { tampilMsg('msgProvider', 'Isi dulu API key provider-nya.', false); return; }
+  try {
+    const j = await panggil({ action: 'add_provider_key', provider, key });
+    if (!j) return;
+    $('providerKey').value = '';
+    tampilMsg('msgProvider', 'Key ' + j.provider + ' berhasil ditambahkan. Total key ' + j.provider + ' sekarang: ' + j.jumlah + '.', true);
+  } catch (e) {
+    tampilMsg('msgProvider', 'Gagal: ' + e.message, false);
+  }
+});
+
+$('btnLihatDev').addEventListener('click', async () => {
+  try {
+    const j = await panggil({ action: 'list_dev_keys' });
+    if (!j) return;
+    const d = $('daftar');
+    if (!j.keys.length) { d.innerHTML = '<div class="row">Belum ada key dev.</div>'; return; }
+    d.innerHTML = j.keys.map((k) => (
+      '<div class="row"><b>' + esc(k.nama) + '</b> · ' + esc(k.prefix) + ' · credit: <b>' + k.credit + '</b> · terpakai: ' + k.totalUsed +
+      ' · ' + (k.active ? 'aktif' : 'dicabut') +
+      '<div class="meta">id: ' + esc(k.id) + ' · dibuat: ' + esc(k.createdAt || '') + '</div>' +
+      (k.active
+        ? '<input type="number" min="0" value="50" id="topup-' + esc(k.id) + '" placeholder="jumlah">' +
+          '<button class="small" data-topup="' + esc(k.id) + '">Topup</button>' +
+          '<button class="small danger" data-cabut="' + esc(k.id) + '">Cabut</button>'
+        : '') +
+      '</div>'
+    )).join('');
+    d.querySelectorAll('[data-topup]').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.getAttribute('data-topup');
+      const jumlah = Number(document.getElementById('topup-' + id).value) || 0;
+      try {
+        const r = await panggil({ action: 'topup_dev_key', id, jumlah });
+        if (!r) return;
+        tampilMsg('msgDaftar', 'Topup berhasil. Credit sekarang: ' + r.credit + '.', true);
+        $('btnLihatDev').click();
+      } catch (e) { tampilMsg('msgDaftar', 'Gagal: ' + e.message, false); }
+    }));
+    d.querySelectorAll('[data-cabut]').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.getAttribute('data-cabut');
+      if (!confirm('Cabut key dev ini? Key-nya langsung tidak bisa dipakai lagi.')) return;
+      try {
+        const r = await panggil({ action: 'revoke_dev_key', id });
+        if (!r) return;
+        tampilMsg('msgDaftar', 'Key dev dicabut.', true);
+        $('btnLihatDev').click();
+      } catch (e) { tampilMsg('msgDaftar', 'Gagal: ' + e.message, false); }
+    }));
+  } catch (e) {
+    tampilMsg('msgDaftar', 'Gagal: ' + e.message, false);
+  }
+});
+
+$('btnLihatProvider').addEventListener('click', async () => {
+  try {
+    const j = await panggil({ action: 'list_provider_keys' });
+    if (!j) return;
+    $('daftar').innerHTML =
+      '<div class="row">Emix: total <b>' + j.emix.total + '</b>, tersedia (belum terpakai): <b>' + j.emix.tersedia + '</b></div>' +
+      '<div class="row">Kie: total <b>' + j.kie.total + '</b>, tersedia: <b>' + j.kie.tersedia + '</b></div>' +
+      '<div class="row">Terakhir dipakai generate: <b>' + esc(j.lastUsedProvider || '-') + '</b> (rotasi otomatis Emix ↔ Kie)</div>';
+  } catch (e) {
+    tampilMsg('msgDaftar', 'Gagal: ' + e.message, false);
+  }
+});
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+</script>
+</body>
+</html>

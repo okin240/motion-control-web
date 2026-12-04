@@ -70,7 +70,7 @@ section "API Gateway" di `index.html`.
 |---|---|
 | `GET /api/dev/v1/models` | Daftar model (publik): `kling26npro` 4 credit, `kling30npro` 5 credit |
 | `GET /api/dev/v1/credit` | Sisa credit API key (header `Authorization: Bearer <key>`) |
-| `POST /api/dev/v1/motion-control` | Buat task — body `{ model, imageUrl, videoUrl, prompt? }`, balasan `202 { taskId, status: "processing", provider }` |
+| `POST /api/dev/v1/motion-control` | Buat task — body `{ model, imageUrl, videoUrl, prompt? }`, balasan `202 { taskId, status: "processing", provider, byok }`. **BYOK (opsional):** tambah `provider: "emix"\|"kie"` + `providerKey` (key Emix/Kie milik developer sendiri) — gateway hanya meneruskan, **tanpa potongan credit gateway** (biaya provider ditanggung key mereka); key tidak masuk pool dan tidak dirotasi. Tanpa BYOK = mode pool: credit dipotong 4/5, di-refund kalau submit gagal. |
 | `GET /api/dev/v1/tasks/:taskId` | Polling status — `processing / success / failed` + `downloadUrl` |
 | `POST /api/dev/v1/admin/keys` | Kelola gateway (hanya admin, header `x-admin-key: <ADMIN_KEY>`) |
 
@@ -88,7 +88,9 @@ key developer hanya disimpan hash-nya. File-file itu ada di
    - `GATEWAY_SECRET` — kalimat rahasia panjang (untuk enkripsi key provider).
    - `ADMIN_KEY` — kalimat rahasia panjang (untuk endpoint admin).
    Lalu **Redeploy**.
-3. Daftarkan key provider Emix/Kie (ganti `ADMIN_KEY_KAMU`):
+3. Daftarkan key provider Emix/Kie (ganti `ADMIN_KEY_KAMU`) — **opsional**,
+   hanya untuk mode pool. Kalau semua developer memakai key mereka sendiri
+   (BYOK), langkah ini boleh dilewati:
    ```bash
    curl -X POST https://project-0uknz.vercel.app/api/dev/v1/admin/keys \
      -H "x-admin-key: ADMIN_KEY_KAMU" -H "Content-Type: application/json" \

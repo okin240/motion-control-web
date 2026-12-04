@@ -186,8 +186,29 @@ async function cekStatusProvider(provider, providerTaskId, apiKey) {
   return petakanStatus(provider, data);
 }
 
+// ---- BYOK: pakai key provider milik developer sendiri ----
+// Developer menyertakan provider ("emix"|"kie") + providerKey di body
+// request. Gateway hanya meneruskan — key TIDAK masuk pool, TIDAK
+// ditandai used, TIDAK dirotasi, dan TIDAK ada fallback ke provider lain.
+// Key disimpan terenkripsi di record task (seperti key pool) supaya
+// polling status tetap bisa jalan; key mentahnya tidak pernah dikembalikan.
+// Mengembalikan { provider, providerTaskId, keyEnc } seperti rotasi pool.
+async function submitDenganKeySendiri(provider, providerKey, modelId, { imageUrl, videoUrl, prompt }) {
+  const model = MODELS[modelId];
+  if (provider !== "emix" && provider !== "kie") {
+    throw buatError(400, "provider_tidak_dikenal", "provider harus 'emix' atau 'kie'.");
+  }
+  if (!providerKey || typeof providerKey !== "string") {
+    throw buatError(400, "key_kosong", "providerKey wajib diisi untuk mode BYOK.");
+  }
+  const submitFn = provider === "emix" ? submitEmix : submitKie;
+  const providerTaskId = await submitFn({ apiKey: String(providerKey).trim(), model, imageUrl, videoUrl, prompt });
+  return { provider, providerTaskId, keyEnc: store.enkripsiKey(String(providerKey).trim()) };
+}
+
 module.exports = {
   submitDenganRotasi,
+  submitDenganKeySendiri,
   cekStatusProvider,
   ekstrakVideoUrl,
 };
