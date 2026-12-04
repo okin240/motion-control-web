@@ -23,7 +23,7 @@ const MODELS = {
     credit: 5,
     resolution: "1080p",
     engine: "Kling 3.0",
-    emixModel: "kling-3.0/motion-control",
+    emixModel: "kling/v3-motion-control",
     kieModel: "kling-3.0/motion-control",
     kieBackgroundSource: "input_image",
   },

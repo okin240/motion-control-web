@@ -2423,7 +2423,12 @@ while (true) {
           const res = await apiRequest(PROVIDERS[state.provider].createTaskUrl, {
             method: 'POST',
             apiKey: key,
-            body: { model: state.model, input: inputPayload }
+            // Emix memakai nama model sendiri: kling/v3-motion-control (3.0)
+            // dan kling/v2-6-motion-control (2.6). Kie memakai
+            // kling-3.0/motion-control / kling-2.6/motion-control.
+            // Kalau nama Kie dikirim ke Emix, Emix menolak: "The model name
+            // you specified is not supported."
+            body: { model: state.provider === 'emix' ? state.model.replace('kling-3.0/motion-control', 'kling/v3-motion-control').replace('kling-2.6/motion-control', 'kling/v2-6-motion-control') : state.model, input: inputPayload }
           });
 
           const json = res.data;
